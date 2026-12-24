@@ -1,35 +1,72 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# 中国象棋
 
-# Run and deploy your AI Studio app
+立体棋盘上的中国象棋：和电脑下、两个人面对面下、解古谱残局、打谱。纯前端，不需要 API Key，断网也能玩。
 
-This contains everything you need to run your app locally.
+## 玩法
 
-View your app in AI Studio: https://ai.studio/apps/drive/1LrqiPl18VDOenDBsaarRV51oZS7lXOA2
+| 模式 | 说明 |
+| --- | --- |
+| 人机 | 低 / 中 / 高三档，可执红或执黑，随时悔棋、提示、提和 |
+| 双人 | 同一台设备轮流走。座次可选固定视角、每步转盘、面对面；可设每方 5 / 10 / 20 分钟 |
+| 残局 | 《适情雅趣》《橘中秘》《烂柯神机》与江湖名局共 969 局。挑战时电脑全力防守，解开后在书架上盖章 |
+| 棋谱 | 《橘中秘》《梅花谱》《自出洞来无敌手》等全局谱 199 局，可逐着翻看、自动演示，或从任意一步续弈 |
 
-### **How to Run the Project**
+四套风格（檀木、宣纸、青瓷、金漆）× 两种棋子（经典圆子、立体兵将），斜看或俯视。每个兵种有自己的吃子动作：炮隔山轰击、车冲撞、马跃踏、象震地、兵士劈砍。对局进行中镜头会推近并虚化远处；连续掉帧时自动降画质。棋局每步存盘，刷新后可接着下。
 
-Since this is a standard React project structure using ES modules, you can run it using a modern frontend toolchain.
+快捷键：`←` `→` 前后翻看，空格播放 / 暂停（打谱时），`Ctrl+Z` 悔棋。
 
-1. **Install Dependencies:**
-   Make sure you have node installed.
+## 运行
 
-   
+```bash
+npm install
+npm run dev            # 开发，http://localhost:3000
+npm run build          # 构建到 dist/
+npm run build:single   # 全部打进一个 HTML：dist-single/index.html，双击就能玩
+npm test               # 规则、记谱、棋谱数据、对局流程
+```
 
-   ```Bash
-   npm install react react-dom lucide-react @google/genai tailwindcss
-   # You might need a build tool like Vite
-   npm install -D vite @vitejs/plugin-react
-   ```
+## 目录
 
-2. **Start the Development Server:**
+```
+engine/      象棋引擎：position 走法与规则，evaluate + weights 评估，search 搜索，book 开局库，levels 三档难度，worker 线程入口
+scene/       Three.js 场景：stage 舞台与攻击编排，pieces 棋子建模，textures 程序化贴图，fx 碎片与粒子，themes 四套风格
+services/    game 对局状态机，engineClient、audio（合成音效）、storage
+components/  操作面板、书架、设置与结果弹层、平面小棋盘（也是没有 WebGL 时的主棋盘）
+data/        endgames.txt、manuals.txt 棋谱，books.ts 目录与简介
+scripts/     subset-font.py 字体裁剪（改了文案或棋谱后重跑）
+tests/       vitest
+```
 
-   ```bash
-   npx vite
-   ```
+## AI 引擎
 
-   Then open the local URL provided (usually http://localhost:5173).
+旧版让大语言模型直接选着，容易走出漏着。现在是一个在浏览器后台线程里运行的 Alpha-Beta 引擎：主要变例搜索、置换表、空着裁剪、后期着法缩减、静态搜索，并识别长将。
 
-3. **API Key:**
-   The AI features require a Gemini API key. Ensure process.env.API_KEY is available or set it in your .env file for the build tool to pick up.
+评估函数是线性的（分阶段的子力位置表 + 32 个棋形特征）。权重用大师对局里的 116,183 个局面训练，标注分由 Fairy-Stockfish（NNUE）给出；开局库 1,256 个局面，统计自 14 万盘公开对局。
+
+| 档位 | 做法 |
+| --- | --- |
+| 低 | 只看两步，约六分之一的着法会疏漏 |
+| 中 | 固定看五步加静态搜索 |
+| 高 | 每步思考约 3 秒，开局阶段约能看到 13 层 |
+
+自对弈（随机开局 4 着后开始）：中胜低 29 比 0，高胜中 13 比 0。
+
+## 规则说明
+
+- 将死、困毙均判负；单方长将判负；同一局面第三次出现，双方都没有长将时判和；60 回合未吃子判和。
+- 长捉、长杀等更细的竞赛棋例没有实现，会按重复局面判和。
+
+## 棋谱来源
+
+- 残局与全局谱：[weiyinfu/xqp](https://github.com/weiyinfu/xqp)（象棋谱大全），原书均为明清及更早的古谱。
+- 训练与开局库所用对局：[jxsword/qp-corpus](https://github.com/jxsword/qp-corpus) 整理的公开 PGN。仓库只包含统计结果，不含对局本身。
+- 上述两个语料库都没有写明许可证，公开发布或商用前请自行确认。
+
+每局残局都用 Fairy-Stockfish 复核过。剔除了 31 局（重复、没有着法、先手必败的录入错误）；引擎不认同原书结论的保留下来，界面标「结论存疑」。原书只记关键几着的 34 局，补了引擎续演并在着法表里分开标明。
+
+## 字体
+
+- 棋子与大字：[Yuji Boku](https://github.com/Kinutafontfactory/Yuji)，SIL OFL 1.1
+- 界面：[霞鹜文楷](https://github.com/lxgw/LxgwWenKai)，SIL OFL 1.1
+
+两者都裁成了只含所需汉字的子集。

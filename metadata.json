@@ -1,5 +1,5 @@
 {
-  "name": "Xiangqi Master AI",
-  "description": "Play Chinese Chess (Xiangqi) against an intelligent AI powered by Gemini. Features three difficulty levels, move validation, and a beautiful classic interface.",
+  "name": "中国象棋",
+  "description": "立体棋盘上的中国象棋：人机三档棋力、双人同屏、古谱残局与打谱，四套风格、两种棋子。",
   "requestFramePermissions": []
 }
